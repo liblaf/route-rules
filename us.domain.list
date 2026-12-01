@@ -119,6 +119,7 @@
 +.apple-pay.rs
 +.apple-store.net
 +.apple-studies.com
++.apple-support.akadns.net
 +.apple-usa.net
 +.apple-watch.com.ru
 +.apple.ae
@@ -141,12 +142,14 @@
 +.apple.co.uk
 +.apple.com
 +.apple.com.af
++.apple.com.akadns.net
 +.apple.com.au
 +.apple.com.bo
 +.apple.com.br
 +.apple.com.co
 +.apple.com.de
 +.apple.com.do
++.apple.com.edgekey.net
 +.apple.com.gr
 +.apple.com.gy
 +.apple.com.jm
@@ -813,6 +816,7 @@
 +.casquesbeatsaudio.com
 +.catalina.hk
 +.cdn-apple.com
++.cdn-apple.com.akadns.net
 +.cerebras.ai
 +.certificate-transparency.org
 +.charlestonroadregistry.com
@@ -1478,6 +1482,8 @@
 +.icloud-sandbox.com
 +.icloud.ch
 +.icloud.com
++.icloud.com.akadns.net
++.icloud.com.edgekey.net
 +.icloud.de
 +.icloud.ee
 +.icloud.fi
@@ -1713,6 +1719,7 @@
 +.lovebeatsdr.com
 +.lovemarca.com
 +.lpsnmedia.net
++.ls-apple.com.akadns.net
 +.mac-mini.com
 +.mac.com
 +.mac.com.au
@@ -1906,6 +1913,7 @@
 +.openxla.org
 +.orbitera.com
 +.organicfruitapps.com
++.origin-apple.com.akadns.net
 +.outletbeatsshop.com
 +.overapple.com
 +.page.link
@@ -2293,7 +2301,6 @@ anthropic-com.ghost.io
 anthropic.auth0.com
 anthropic.com.cdn.cloudflare.net
 api.github.com
-apple.com.akadns.net
 appleworldwidedeveloper.hb-api.omtrdc.net
 appleworldwidedeveloper.sc.omtrdc.net
 beatselectronicsllc.tt.omtrdc.net
@@ -2301,7 +2308,6 @@ browser-intake-datadoghq.com
 browser-intake-us5-datadoghq.com
 cdn.usefathom.com
 cloud.zed.dev
-configuration-lb.ls-apple.com.akadns.net
 copilot-proxy.githubusercontent.com
 copilot-telemetry-service.githubusercontent.com
 copilot-telemetry.githubusercontent.com
@@ -2322,4 +2328,3 @@ pplx-res.cloudinary.com
 production-copilot-host-westus.webpubsub.azure.com
 production-openaicom-storage.azureedge.net
 servd-anthropic-website.b-cdn.net
-www-cdn.icloud.com.akadns.net
