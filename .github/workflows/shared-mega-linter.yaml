@@ -33,7 +33,7 @@ jobs:
     steps:
       - id: auth
         name: Auth
-        uses: liblaf/actions/auth@9fd2d15e0a9630dc702d355704d8dfdd3e37cae4 # v3
+        uses: liblaf/actions/auth@86becac5da25d23d4ab1b441331020774cac0645 # v3
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
@@ -68,6 +68,7 @@ jobs:
           commit-message: "chore(mega-linter): apply linters automatic fixes"
           branch: mega-linter/${{ github.head_ref || github.ref_name }}
           delete-branch: true
+          base: ${{ github.head_ref || github.ref_name }}
           sign-commits: true
           title: "chore(mega-linter): apply linters automatic fixes"
           body-path: ${{ runner.temp }}/megalinter-report.md
@@ -90,12 +91,12 @@ jobs:
     steps:
       - id: auth
         name: Auth
-        uses: liblaf/actions/auth@9fd2d15e0a9630dc702d355704d8dfdd3e37cae4 # v3
+        uses: liblaf/actions/auth@86becac5da25d23d4ab1b441331020774cac0645 # v3
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - name: Approve
-        uses: liblaf/actions/approve@9fd2d15e0a9630dc702d355704d8dfdd3e37cae4 # v3
+        uses: liblaf/actions/approve@86becac5da25d23d4ab1b441331020774cac0645 # v3
         with:
           approve-token: ${{ steps.auth.outputs.token }}
           pull: ${{ needs.mega-linter.outputs.pull-request-url }}
