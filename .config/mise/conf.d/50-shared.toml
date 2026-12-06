@@ -7,5 +7,5 @@
 
 [tasks.copier-update]
 description = "Reapply all Copier templates using their saved answers"
-file = "https://cdn.jsdelivr.net/gh/liblaf/copier-shared@e6992c04570af1c11357128ae88349c36b64c81d/mise-tasks/copier-update.sh"
+file = "https://cdn.jsdelivr.net/gh/liblaf/copier-shared@b0e5ee8861ff8cf73b7c0266c2695920e9419818/mise-tasks/copier-update.sh"
 interactive = true
