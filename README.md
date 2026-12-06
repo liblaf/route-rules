@@ -1,6 +1,6 @@
 # Mihomo rule sets
 
-Generated at 2026-12-05T22:44:14Z. Do not edit this branch manually.
+Generated at 2026-12-06T06:53:25Z. Do not edit this branch manually.
 
 Evaluation order: `tailnet` → `direct` → `us` → `global`, then fallback `global`.
 
@@ -16,6 +16,6 @@ Evaluation order: `tailnet` → `direct` → `us` → `global`, then fallback `g
 | `tailnet.ipcidr.mrs` | 2 | 70 B | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/tailnet.ipcidr.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/tailnet.ipcidr.mrs) |
 | `us.classical.txt` | 16 | 453 B | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/us.classical.txt) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/us.classical.txt) |
 | `us.domain.mrs` | 2336 | 22.0 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/us.domain.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/us.domain.mrs) |
-| `us.ipcidr.mrs` | 603 | 1.8 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/us.ipcidr.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/us.ipcidr.mrs) |
+| `us.ipcidr.mrs` | 610 | 1.8 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/us.ipcidr.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/us.ipcidr.mrs) |
 
 Full statistics: [GitHub Pages](https://liblaf.github.io/route-rules/).
