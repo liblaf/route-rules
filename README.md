@@ -1,21 +1,21 @@
 # Mihomo rule sets
 
-Generated at 2026-12-08T05:10:04Z. Do not edit this branch manually.
+Generated at 2026-12-09T01:56:30Z. Do not edit this branch manually.
 
 Evaluation order: `tailnet` → `direct` → `us` → `global`, then fallback `global`.
 
 | Artifact | Rules | Size | GitHub | jsDelivr |
 |---|---:|---:|---|---|
 | `direct.classical.txt` | 59 | 1.7 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.classical.txt) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.classical.txt) |
-| `direct.domain.mrs` | 109862 | 516.5 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.domain.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.domain.mrs) |
-| `direct.ipcidr.mrs` | 5480 | 24.4 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.ipcidr.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.ipcidr.mrs) |
+| `direct.domain.mrs` | 109185 | 511.0 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.domain.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.domain.mrs) |
+| `direct.ipcidr.mrs` | 5474 | 24.3 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.ipcidr.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.ipcidr.mrs) |
 | `global.classical.txt` | 160 | 6.4 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/global.classical.txt) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/global.classical.txt) |
-| `global.domain.mrs` | 19006 | 140.5 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/global.domain.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/global.domain.mrs) |
+| `global.domain.mrs` | 19009 | 140.4 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/global.domain.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/global.domain.mrs) |
 | `global.ipcidr.mrs` | 13 | 152 B | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/global.ipcidr.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/global.ipcidr.mrs) |
 | `tailnet.domain.mrs` | 5 | 101 B | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/tailnet.domain.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/tailnet.domain.mrs) |
 | `tailnet.ipcidr.mrs` | 2 | 70 B | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/tailnet.ipcidr.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/tailnet.ipcidr.mrs) |
 | `us.classical.txt` | 16 | 453 B | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/us.classical.txt) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/us.classical.txt) |
 | `us.domain.mrs` | 2336 | 22.0 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/us.domain.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/us.domain.mrs) |
-| `us.ipcidr.mrs` | 610 | 1.8 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/us.ipcidr.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/us.ipcidr.mrs) |
+| `us.ipcidr.mrs` | 855 | 2.4 KiB | [download](https://raw.githubusercontent.com/liblaf/route-rules/mihomo/us.ipcidr.mrs) | [download](https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/us.ipcidr.mrs) |
 
 Full statistics: [GitHub Pages](https://liblaf.github.io/route-rules/).

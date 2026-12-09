@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T22:44:14Z",
+  "generated_at": "2026-12-09T01:56:30Z",
   "repository": "liblaf/route-rules",
   "priority": [
     "tailnet",
@@ -110,8 +110,8 @@
             {
               "url": "https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat_plain.yml",
               "bytes": 3797513,
-              "etag": "\"0x8DF527FBDE07514\"",
-              "last_modified": "Sat, 05 Dec 2026 03:27:50 GMT"
+              "etag": "\"0x8DF54FA12A42009\"",
+              "last_modified": "Tue, 08 Dec 2026 07:08:34 GMT"
             }
           ]
         },
@@ -127,8 +127,8 @@
           "fetches": [
             {
               "url": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry-1.csv",
-              "bytes": 2445,
-              "last_modified": "Tue, 13 Oct 2026 20:07:19 GMT"
+              "bytes": 2478,
+              "last_modified": "Tue, 08 Dec 2026 21:21:26 GMT"
             },
             {
               "url": "https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry-1.csv",
@@ -140,34 +140,34 @@
         {
           "name": "felixonmars/dnsmasq-china-list:accelerated-domains.china.conf",
           "kind": "dnsmasq",
-          "input_rules": 109409,
+          "input_rules": 108032,
           "accepted": {
-            "domain": 109389,
+            "domain": 108013,
             "classical": 0,
             "ipcidr": 0
           },
           "fetches": [
             {
               "url": "https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/accelerated-domains.china.conf",
-              "bytes": 4009444,
-              "etag": "W/\"9acfb9445ee55e676b658d99882704bc6481237838728e484373387211a2c7a2\""
+              "bytes": 3954667,
+              "etag": "W/\"704446dd59c27f589eae23dc14a4c22fc01d23401bc1179723e8591eecbdda66\""
             }
           ]
         },
         {
           "name": "gaoyifan/china-operator-ip:china46.txt",
           "kind": "cidr",
-          "input_rules": 5437,
+          "input_rules": 5431,
           "accepted": {
             "domain": 0,
             "classical": 0,
-            "ipcidr": 5437
+            "ipcidr": 5431
           },
           "fetches": [
             {
               "url": "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/ip-lists/china46.txt",
-              "bytes": 87353,
-              "etag": "W/\"8a6dad63ef55ba89f88410bc16136a321c074bb9963de2db70d6c24f346a36e1\""
+              "bytes": 87251,
+              "etag": "W/\"c1d71ac5c0398c8e8fd73c9dcd10fdfb5dffcf7eb75155ddbd3021afe97e7317\""
             }
           ]
         },
@@ -269,8 +269,8 @@
             {
               "url": "https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat_plain.yml",
               "bytes": 3797513,
-              "etag": "\"0x8DF527FBDE07514\"",
-              "last_modified": "Sat, 05 Dec 2026 03:27:50 GMT"
+              "etag": "\"0x8DF54FA12A42009\"",
+              "last_modified": "Tue, 08 Dec 2026 07:08:34 GMT"
             }
           ]
         },
@@ -287,8 +287,8 @@
             {
               "url": "https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat_plain.yml",
               "bytes": 3797513,
-              "etag": "\"0x8DF527FBDE07514\"",
-              "last_modified": "Sat, 05 Dec 2026 03:27:50 GMT"
+              "etag": "\"0x8DF54FA12A42009\"",
+              "last_modified": "Tue, 08 Dec 2026 07:08:34 GMT"
             }
           ]
         },
@@ -325,19 +325,19 @@
         }
       ],
       "before_optimization": {
-        "domain": 118279,
+        "domain": 116903,
         "classical": 62,
-        "ipcidr": 5458
+        "ipcidr": 5452
       },
       "after_optimization": {
-        "domain": 110546,
+        "domain": 109186,
         "classical": 59,
-        "ipcidr": 5441
+        "ipcidr": 5435
       },
       "final": {
-        "domain": 110545,
+        "domain": 109185,
         "classical": 59,
-        "ipcidr": 5480
+        "ipcidr": 5474
       },
       "excluded": [
         "tailnet"
@@ -359,8 +359,8 @@
             {
               "url": "https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat_plain.yml",
               "bytes": 3797513,
-              "etag": "\"0x8DF527FBDE07514\"",
-              "last_modified": "Sat, 05 Dec 2026 03:27:50 GMT"
+              "etag": "\"0x8DF54FA12A42009\"",
+              "last_modified": "Tue, 08 Dec 2026 07:08:34 GMT"
             }
           ]
         },
@@ -414,17 +414,17 @@
         {
           "name": "SukkaW/Surge:ai-ip",
           "kind": "clash",
-          "input_rules": 593,
+          "input_rules": 845,
           "accepted": {
             "domain": 1,
             "classical": 1,
-            "ipcidr": 591
+            "ipcidr": 843
           },
           "fetches": [
             {
               "url": "https://ruleset.skk.moe/Clash/ip/ai.txt",
-              "bytes": 21898,
-              "etag": "W/\"c426a63743a0dba0867b48a05ea5ae52\""
+              "bytes": 30967,
+              "etag": "W/\"47466a2b1cc853a9b01133c6ae8b2bde\""
             }
           ]
         },
@@ -466,17 +466,17 @@
       "before_optimization": {
         "domain": 2545,
         "classical": 18,
-        "ipcidr": 604
+        "ipcidr": 856
       },
       "after_optimization": {
         "domain": 2468,
         "classical": 18,
-        "ipcidr": 603
+        "ipcidr": 855
       },
       "final": {
         "domain": 2336,
         "classical": 16,
-        "ipcidr": 603
+        "ipcidr": 855
       },
       "excluded": [
         "tailnet",
@@ -499,8 +499,8 @@
             {
               "url": "https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat_plain.yml",
               "bytes": 3797513,
-              "etag": "\"0x8DF527FBDE07514\"",
-              "last_modified": "Sat, 05 Dec 2026 03:27:50 GMT"
+              "etag": "\"0x8DF54FA12A42009\"",
+              "last_modified": "Tue, 08 Dec 2026 07:08:34 GMT"
             }
           ]
         },
@@ -526,7 +526,7 @@
           "kind": "clash",
           "input_rules": 15,
           "accepted": {
-            "domain": 0,
+            "domain": 1,
             "classical": 0,
             "ipcidr": 13
           },
@@ -534,7 +534,7 @@
             {
               "url": "https://ruleset.skk.moe/Clash/ip/telegram.txt",
               "bytes": 1116,
-              "etag": "W/\"c8b24f987e14f721113707a7d25d8907\""
+              "etag": "W/\"0c080461a3a626ff2771994c076f16eb\""
             }
           ]
         },
@@ -557,7 +557,7 @@
         }
       ],
       "before_optimization": {
-        "domain": 25517,
+        "domain": 25518,
         "classical": 167,
         "ipcidr": 13
       },
@@ -567,7 +567,7 @@
         "ipcidr": 13
       },
       "final": {
-        "domain": 19006,
+        "domain": 19009,
         "classical": 160,
         "ipcidr": 13
       },
@@ -593,8 +593,8 @@
       "ruleset": "direct",
       "behavior": "domain",
       "format": "text",
-      "rule_count": 110545,
-      "bytes": 1619918,
+      "rule_count": 109185,
+      "bytes": 1595714,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.domain.list",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.domain.list"
     },
@@ -603,8 +603,8 @@
       "ruleset": "direct",
       "behavior": "domain",
       "format": "mrs",
-      "rule_count": 110545,
-      "bytes": 532876,
+      "rule_count": 109185,
+      "bytes": 523248,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.domain.mrs",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.domain.mrs"
     },
@@ -613,8 +613,8 @@
       "ruleset": "direct",
       "behavior": "ipcidr",
       "format": "text",
-      "rule_count": 5480,
-      "bytes": 87992,
+      "rule_count": 5474,
+      "bytes": 87890,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.ipcidr.list",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.ipcidr.list"
     },
@@ -623,8 +623,8 @@
       "ruleset": "direct",
       "behavior": "ipcidr",
       "format": "mrs",
-      "rule_count": 5480,
-      "bytes": 24958,
+      "rule_count": 5474,
+      "bytes": 24927,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.ipcidr.mrs",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.ipcidr.mrs"
     },
@@ -643,8 +643,8 @@
       "ruleset": "global",
       "behavior": "domain",
       "format": "text",
-      "rule_count": 19006,
-      "bytes": 322212,
+      "rule_count": 19009,
+      "bytes": 322251,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/global.domain.list",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/global.domain.list"
     },
@@ -653,8 +653,8 @@
       "ruleset": "global",
       "behavior": "domain",
       "format": "mrs",
-      "rule_count": 19006,
-      "bytes": 143910,
+      "rule_count": 19009,
+      "bytes": 143820,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/global.domain.mrs",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/global.domain.mrs"
     },
@@ -753,8 +753,8 @@
       "ruleset": "us",
       "behavior": "ipcidr",
       "format": "text",
-      "rule_count": 603,
-      "bytes": 10220,
+      "rule_count": 855,
+      "bytes": 14501,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/us.ipcidr.list",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/us.ipcidr.list"
     },
@@ -763,8 +763,8 @@
       "ruleset": "us",
       "behavior": "ipcidr",
       "format": "mrs",
-      "rule_count": 603,
-      "bytes": 1842,
+      "rule_count": 855,
+      "bytes": 2439,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/us.ipcidr.mrs",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/us.ipcidr.mrs"
     }
