@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T06:19:05Z",
+  "generated_at": "2026-12-11T08:06:52Z",
   "repository": "liblaf/route-rules",
   "priority": [
     "tailnet",
@@ -140,34 +140,34 @@
         {
           "name": "felixonmars/dnsmasq-china-list:accelerated-domains.china.conf",
           "kind": "dnsmasq",
-          "input_rules": 108032,
+          "input_rules": 107959,
           "accepted": {
-            "domain": 108013,
+            "domain": 107940,
             "classical": 0,
             "ipcidr": 0
           },
           "fetches": [
             {
               "url": "https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/accelerated-domains.china.conf",
-              "bytes": 3954667,
-              "etag": "W/\"704446dd59c27f589eae23dc14a4c22fc01d23401bc1179723e8591eecbdda66\""
+              "bytes": 3951893,
+              "etag": "W/\"7a9881062c3b29b370b50d8d2f93ad1cc8fea553a2d0d6fc977e3456d9a5f040\""
             }
           ]
         },
         {
           "name": "gaoyifan/china-operator-ip:china46.txt",
           "kind": "cidr",
-          "input_rules": 5424,
+          "input_rules": 5431,
           "accepted": {
             "domain": 0,
             "classical": 0,
-            "ipcidr": 5424
+            "ipcidr": 5431
           },
           "fetches": [
             {
               "url": "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/ip-lists/china46.txt",
-              "bytes": 87140,
-              "etag": "W/\"8c10ec1faa456c8f4ac32bc2b07604616ded6711b02e28ad9288625cabbbedba\""
+              "bytes": 87256,
+              "etag": "W/\"b12ceceae7d7b567712fda9c593c336c59e29aeb4f1d718b00d1a71ccc11ea54\""
             }
           ]
         },
@@ -242,17 +242,17 @@
         {
           "name": "SukkaW/Surge:microsoft_cdn",
           "kind": "clash",
-          "input_rules": 51,
+          "input_rules": 48,
           "accepted": {
-            "domain": 51,
+            "domain": 48,
             "classical": 0,
             "ipcidr": 0
           },
           "fetches": [
             {
               "url": "https://ruleset.skk.moe/Clash/non_ip/microsoft_cdn.txt",
-              "bytes": 2987,
-              "etag": "W/\"d7d06036a8cd50a98a6e154c09b4a1de\""
+              "bytes": 2833,
+              "etag": "W/\"e5658011e430e278e1d90e71a97b4db8\""
             }
           ]
         },
@@ -325,19 +325,19 @@
         }
       ],
       "before_optimization": {
-        "domain": 116902,
+        "domain": 116826,
         "classical": 62,
-        "ipcidr": 5445
+        "ipcidr": 5452
       },
       "after_optimization": {
-        "domain": 109186,
+        "domain": 109119,
         "classical": 59,
-        "ipcidr": 5428
+        "ipcidr": 5435
       },
       "final": {
-        "domain": 109185,
+        "domain": 109118,
         "classical": 59,
-        "ipcidr": 5467
+        "ipcidr": 5474
       },
       "excluded": [
         "tailnet"
@@ -593,8 +593,8 @@
       "ruleset": "direct",
       "behavior": "domain",
       "format": "text",
-      "rule_count": 109185,
-      "bytes": 1595714,
+      "rule_count": 109118,
+      "bytes": 1594709,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.domain.list",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.domain.list"
     },
@@ -603,8 +603,8 @@
       "ruleset": "direct",
       "behavior": "domain",
       "format": "mrs",
-      "rule_count": 109185,
-      "bytes": 523248,
+      "rule_count": 109118,
+      "bytes": 522621,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.domain.mrs",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.domain.mrs"
     },
@@ -613,8 +613,8 @@
       "ruleset": "direct",
       "behavior": "ipcidr",
       "format": "text",
-      "rule_count": 5467,
-      "bytes": 87779,
+      "rule_count": 5474,
+      "bytes": 87895,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.ipcidr.list",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.ipcidr.list"
     },
@@ -623,8 +623,8 @@
       "ruleset": "direct",
       "behavior": "ipcidr",
       "format": "mrs",
-      "rule_count": 5467,
-      "bytes": 24892,
+      "rule_count": 5474,
+      "bytes": 24898,
       "github_url": "https://raw.githubusercontent.com/liblaf/route-rules/mihomo/direct.ipcidr.mrs",
       "jsdelivr_url": "https://cdn.jsdelivr.net/gh/liblaf/route-rules@mihomo/direct.ipcidr.mrs"
     },
