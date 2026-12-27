@@ -1,6 +1,6 @@
 # Mihomo rule sets
 
-Generated at 2026-12-27T20:46:19Z. Do not edit this branch manually.
+Generated at 2026-12-27T21:42:29Z. Do not edit this branch manually.
 
 Evaluation order: `tailnet` → `direct` → `us` → `global`, then fallback `global`.
 

@@ -1,4 +1,4 @@
-/** Browser-safe matching for the rule types this site publishes. */
+/** Browser-safe matching and lookup evaluation for published and upstream rulesets. */
 
 const BEHAVIORS = new Set(["domain", "ipcidr", "classical"]);
 const DOMAIN_TYPES = new Set([
@@ -101,6 +101,14 @@ function compileGlob(pattern) {
   return new RegExp(`^${source}$`);
 }
 
+function attachMeta(entry, raw) {
+  const rawLower = raw.toLowerCase();
+  const valLower = entry.value.toLowerCase();
+  entry.raw = raw;
+  entry.search = rawLower.includes(valLower) ? rawLower : `${rawLower} ${valLower}`;
+  return entry;
+}
+
 function unsupported(type, value, queryKinds) {
   const kinds =
     queryKinds ??
@@ -108,9 +116,11 @@ function unsupported(type, value, queryKinds) {
   return { type, value, supported: false, queryKinds: kinds };
 }
 
-function cidrEntry(type, value, target = value) {
+function cidrEntry(type, value, target = value, inferFamilyType = false) {
   const cidr = parseCidr(target);
-  return cidr ? { type, value, supported: true, cidr } : unsupported(type, value);
+  if (!cidr) return unsupported(type, value);
+  const resolvedType = inferFamilyType && cidr.family === 6 ? "IP-CIDR6" : type;
+  return { type: resolvedType, value, supported: true, cidr };
 }
 
 function domainEntry(raw) {
@@ -170,13 +180,13 @@ export function parseRules(text, behavior) {
   for (const line of text.split(/\r?\n/)) {
     const raw = line.trim();
     if (!raw || raw.startsWith("#")) continue;
-    entries.push(
+    const entry =
       behavior === "domain"
         ? domainEntry(raw)
         : behavior === "ipcidr"
-          ? cidrEntry("IP-CIDR", raw)
-          : classicalEntry(raw),
-    );
+          ? cidrEntry("IP-CIDR", raw, raw, true)
+          : classicalEntry(raw);
+    entries.push(attachMeta(entry, raw));
   }
   return entries;
 }
@@ -222,4 +232,110 @@ export function matchRules(entries, query) {
     }
   }
   return { matches, unsupported: unsupportedEntries };
+}
+
+/**
+ * Combine published and optional upstream match results into a structured routing trace.
+ */
+export function evaluateLookup({ meta, publishedResults, upstreamResults = null }) {
+  const rulesetMetaByName = new Map((meta.rulesets ?? []).map((rs) => [rs.name, rs]));
+  const publishedByName = new Map(publishedResults.map((r) => [r.name, r]));
+
+  let winner = null;
+  for (const name of meta.priority) {
+    if ((publishedByName.get(name)?.matches.length ?? 0) > 0) {
+      winner = name;
+      break;
+    }
+  }
+  const winnerRank = winner ? meta.priority.indexOf(winner) : -1;
+
+  const published = meta.priority.map((name, rank) => {
+    const result = publishedByName.get(name) ?? { name, matches: [], unsupported: [] };
+    const isWinner = name === winner;
+    const isMatched = result.matches.length > 0;
+    const excluded = rulesetMetaByName.get(name)?.excluded ?? [];
+    return {
+      name,
+      rank,
+      excluded,
+      matches: result.matches,
+      unsupported: result.unsupported,
+      isWinner,
+      status: isWinner ? "winner" : isMatched ? "matched" : "none",
+    };
+  });
+
+  const publishedMap = new Map(published.map((item) => [item.name, item]));
+  const hasUncertainEarlier = published.some(
+    (item) => item.unsupported.length > 0 && (winnerRank < 0 || item.rank <= winnerRank),
+  );
+
+  let upstreamGroups = null;
+  let totalUpstreamMatches = 0;
+  const upstreamMatchedByRuleset = new Map();
+
+  if (Array.isArray(upstreamResults)) {
+    const grouped = new Map(meta.priority.map((name) => [name, []]));
+    for (const item of upstreamResults) {
+      if (!item.matches.length) continue;
+      totalUpstreamMatches += 1;
+      const targetName = item.source.ruleset;
+      const pub = publishedMap.get(targetName);
+      let status = "inactive";
+      let excludedBy = [];
+      let statusLabel = `Not in published ${targetName}`;
+      if (pub?.isWinner) {
+        status = "winner";
+        statusLabel = `Active · Winning route (${targetName})`;
+      } else if (pub && pub.matches.length > 0) {
+        status = "matched";
+        statusLabel = `Active in ${targetName} · Lower priority than ${winner}`;
+      } else {
+        excludedBy = (pub?.excluded ?? []).filter(
+          (ex) => (publishedMap.get(ex)?.matches.length ?? 0) > 0,
+        );
+        if (excludedBy.length > 0) {
+          status = "excluded";
+          statusLabel = `Excluded from published ${targetName} by ${excludedBy.join(", ")}`;
+        }
+      }
+      const enriched = {
+        ...item,
+        status,
+        excludedBy,
+        statusLabel,
+      };
+      if (!grouped.has(targetName)) grouped.set(targetName, []);
+      grouped.get(targetName).push(enriched);
+      upstreamMatchedByRuleset.set(targetName, (upstreamMatchedByRuleset.get(targetName) ?? 0) + 1);
+    }
+
+    upstreamGroups = meta.priority
+      .map((name) => ({
+        ruleset: name,
+        published: publishedMap.get(name),
+        sources: grouped.get(name) ?? [],
+      }))
+      .filter((group) => group.sources.length > 0);
+  }
+
+  for (const item of published) {
+    item.upstreamMatchCount = upstreamMatchedByRuleset.get(item.name) ?? 0;
+    if (item.status === "none" && item.upstreamMatchCount > 0) {
+      item.status = "excluded";
+    }
+  }
+
+  return {
+    winner,
+    effective: winner ?? meta.fallback,
+    isFallback: !winner,
+    hasUncertainEarlier,
+    published,
+    matchedPublished: published.filter((item) => item.matches.length > 0),
+    uncheckedPublished: published.filter((item) => item.unsupported.length > 0),
+    upstreamGroups,
+    totalUpstreamMatches,
+  };
 }
