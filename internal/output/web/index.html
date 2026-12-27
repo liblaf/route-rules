@@ -1,134 +1,664 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mihomo rule sets</title>
-  <link rel="stylesheet" href="explorer.css">
-  <script type="module" src="explorer.mjs"></script>
-  <style>
-    :root { color-scheme: light dark; font-family: ui-sans-serif, system-ui, sans-serif; }
-    body { max-width: 1120px; margin: 0 auto; padding: 2rem 1rem 4rem; line-height: 1.5; }
-    h1 { margin-bottom: .25rem; } .muted { color: #777; }
-    table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
-    th, td { border-bottom: 1px solid #8885; padding: .55rem; text-align: left; }
-    th:nth-child(n+3), td:nth-child(n+3) { text-align: right; }
-    code { font-size: .9em; } a { color: #2878c7; } details { margin: .5rem 0; }
-    .scroll { overflow-x: auto; } .links { white-space: nowrap; }
-    @media (prefers-color-scheme: dark) { a { color: #78b7ff; } .muted { color: #aaa; } }
-  </style>
-</head>
-<body>
-  <h1>Mihomo rule sets</h1>
-  <p class="muted">Last generated: <time id="generated-at" datetime="{{rfc3339 .GeneratedAt}}">{{time .GeneratedAt}}</time><span id="generated-relative"></span> · {{.MihomoVersion}}</p>
-  <p>Evaluation order: <code>{{range $i, $name := .Priority}}{{if $i}} → {{end}}{{$name}}{{end}}</code>; fallback: <code>{{.Fallback}}</code>.</p>
-
-  <div class="explorer">
-    <noscript><p>Enable JavaScript to browse entries and test matches. The rule files and statistics below remain available without it.</p></noscript>
-    <p id="explorer-status" class="status" role="status">Loading ruleset information…</p>
-    <button id="load-retry" type="button" hidden>Retry loading rulesets</button>
-    <section aria-labelledby="match-heading">
-      <h2 id="match-heading">Test a domain or IP</h2>
-      <p class="muted" id="match-help">Find matching rulesets and the entries responsible. Domains are tested against domain rules; IPv4 and IPv6 addresses against IP ranges. No DNS lookup is performed.</p>
-      <form id="match-form" class="controls" novalidate>
-        <div class="field field-wide">
-          <label for="match-query">Domain or IP address</label>
-          <input id="match-query" type="text" placeholder="example.com, 100.64.0.1, or fd7a:115c:a1e0::1" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="match-help match-status" disabled>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>route-rules — Mihomo Ruleset &amp; Upstream Inspector</title>
+    <script>
+      document.documentElement.classList.remove("no-js");
+      try {
+        const savedTheme = localStorage.getItem("route-rules-theme");
+        if (savedTheme === "light" || savedTheme === "dark") {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="explorer.css" />
+    <script type="module" src="explorer.mjs"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-group">
+          <a class="brand" href="./" id="brand-home">
+            <span class="brand-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="5" cy="6" r="2.5"></circle>
+                <circle cx="19" cy="6" r="2.5"></circle>
+                <circle cx="19" cy="18" r="2.5"></circle>
+                <path d="M7.5 6H16.5"></path>
+                <path d="M5 8.5V14a4 4 0 0 0 4 4h7.5"></path>
+              </svg>
+            </span>
+            <span class="brand-text">
+              <strong>route-rules</strong>
+              <span class="brand-sub">Mihomo Route Inspector</span>
+            </span>
+          </a>
         </div>
-        <button id="match-submit" type="submit" class="primary" disabled>Test match</button>
-      </form>
-      <p id="match-status" class="status" role="status"></p>
-      <div id="match-results"></div>
-    </section>
-  </div>
 
-  <section class="explorer" id="browse" aria-labelledby="browse-heading">
-    <h2 id="browse-heading">Browse ruleset entries</h2>
-    <p class="muted">Explore the published rules after exclusions and optimization. Suffix entries include the domain itself and its subdomains.</p>
-    <label for="ruleset-select">Ruleset</label>
-    <select id="ruleset-select" disabled><option>Loading…</option></select>
-    <p id="browse-status" class="status" role="status"></p>
-    <button id="browse-retry" type="button" hidden>Retry loading entries</button>
-    <div id="browse-content" hidden>
-      <div class="controls">
-        <div class="field field-wide">
-          <label for="entry-filter">Filter entries</label>
-          <input id="entry-filter" type="search" placeholder="Search entry text…" autocomplete="off" spellcheck="false">
-        </div>
-        <div class="field">
-          <label for="entry-type">Rule type</label>
-          <select id="entry-type"><option value="">All rule types</option></select>
+        <nav class="view-tabs" role="tablist" aria-label="Primary views">
+          <button
+            id="tab-lookup"
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-lookup"
+            data-view="lookup"
+          >
+            Lookup
+          </button>
+          <button
+            id="tab-explorer"
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-explorer"
+            data-view="explorer"
+          >
+            Explorer
+            <span class="tab-count">{{len .RuleSets}} + {{totalSources .RuleSets}}</span>
+          </button>
+          <button
+            id="tab-downloads"
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-downloads"
+            data-view="downloads"
+          >
+            Downloads &amp; Stats
+          </button>
+        </nav>
+
+        <div class="header-meta">
+          <span class="freshness-pill" title="{{.MihomoVersion}}">
+            <span class="freshness-dot" aria-hidden="true"></span>
+            <time id="generated-at" datetime="{{rfc3339 .GeneratedAt}}">{{time .GeneratedAt}}</time>
+            <span id="generated-relative"></span>
+          </span>
+          <a class="icon-link" href="stats.json" title="Machine-readable build manifest">JSON</a>
+          {{if .Repository}}<a
+            class="icon-link"
+            href="https://github.com/{{.Repository}}"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="GitHub repository"
+            >GitHub</a
+          >{{end}}
+          <button
+            id="theme-toggle"
+            class="icon-btn"
+            type="button"
+            aria-label="Switch color theme"
+            title="Theme: System"
+          >
+            <span id="theme-icon" aria-hidden="true">◐</span>
+          </button>
         </div>
       </div>
-      <div class="pagination">
-        <p id="entry-count" class="status" role="status"></p>
-        <button id="previous-page" type="button" disabled>Previous</button>
-        <button id="next-page" type="button" disabled>Next</button>
+    </header>
+
+    <main class="page-main">
+      <noscript>
+        <div class="banner banner-info">
+          <strong>JavaScript is disabled.</strong> Interactive domain/IP lookup and live upstream
+          browsing require JavaScript. The generated download links, statistics, and upstream source
+          index remain available below.
+        </div>
+      </noscript>
+
+      <div id="app-status-bar" class="banner banner-error" role="status" hidden>
+        <span id="app-status-text"></span>
+        <button id="load-retry" class="btn btn-sm" type="button">Retry</button>
       </div>
-      <table class="entry-table">
-        <thead><tr><th scope="col">Rule type</th><th scope="col">Entry</th></tr></thead>
-        <tbody id="entry-rows"></tbody>
-      </table>
-      <p id="entry-empty" class="empty-state" hidden>No entries match this filter.</p>
-      <p>Download text files:</p>
-      <div id="entry-downloads" class="downloads"></div>
-    </div>
-  </section>
 
-  <h2>Downloads</h2>
-  <div class="scroll"><table>
-    <thead><tr><th>Artifact</th><th>Behavior</th><th>Rules</th><th>Size</th><th>Downloads</th></tr></thead>
-    <tbody>{{range .Artifacts}}{{if isListedDownload .}}<tr>
-      <td><code>{{.Path}}</code></td><td>{{.Behavior}}</td><td>{{.RuleCount}}</td><td>{{size .Bytes}}</td>
-      <td class="links"><a href="{{.GitHubURL}}">GitHub</a> · <a href="{{.JSDelivr}}">jsDelivr</a></td>
-    </tr>{{end}}{{end}}</tbody>
-  </table></div>
+      <!-- VIEW 1: LOOKUP -->
+      <section id="panel-lookup" class="view-panel" role="tabpanel" aria-labelledby="tab-lookup">
+        <div class="hero-card">
+          <div class="hero-head">
+            <div>
+              <h1>Domain &amp; IP Route Lookup</h1>
+              <p class="muted">
+                Check which published Mihomo rulesets and upstream sources match a literal domain or
+                IPv4/IPv6 address. Evaluation runs locally in your browser with no DNS lookups.
+              </p>
+            </div>
+            <div class="hero-metrics" aria-label="Build summary">
+              <div class="metric-chip">
+                <span class="metric-label">Rulesets</span>
+                <strong class="metric-value">{{len .RuleSets}}</strong>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-label">Upstreams</span>
+                <strong class="metric-value">{{totalSources .RuleSets}}</strong>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-label">Published Rules</span>
+                <strong class="metric-value">{{totalFinalRules .RuleSets}}</strong>
+              </div>
+            </div>
+          </div>
 
-  <h2>Rule statistics</h2>
-  <div class="scroll"><table>
-    <thead><tr><th>Set</th><th>Excludes</th><th>Domain</th><th>Classical</th><th>IP-CIDR</th><th>Removed</th></tr></thead>
-    <tbody>{{range .RuleSets}}<tr>
-      <td><a href="#browse" data-ruleset="{{.Name}}"><code>{{.Name}}</code></a></td><td>{{range $i, $name := .Excluded}}{{if $i}}, {{end}}{{$name}}{{else}}—{{end}}</td>
-      <td>{{.Final.Domain}}</td><td>{{.Final.Classical}}</td><td>{{.Final.IPCIDR}}</td>
-      <td>{{subTotal .BeforeOptimization .Final}}</td>
-    </tr>{{end}}</tbody>
-  </table></div>
+          <form id="match-form" class="lookup-form" novalidate>
+            <div class="lookup-input-wrap">
+              <svg
+                class="lookup-icon"
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m20 20-3.5-3.5"></path>
+              </svg>
+              <input
+                id="match-query"
+                type="text"
+                placeholder="Enter domain or IP — e.g. dl.google.com, claude.ai, 100.64.0.1, fd7a:115c:a1e0::1"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-label="Domain or IP address"
+                aria-describedby="match-status"
+                disabled
+              />
+              <button
+                id="match-clear"
+                class="input-clear"
+                type="button"
+                aria-label="Clear query"
+                hidden
+              >
+                &times;
+              </button>
+              <kbd class="kbd-hint" aria-hidden="true">/</kbd>
+            </div>
+            <button id="match-submit" type="submit" class="btn btn-primary" disabled>
+              Inspect
+            </button>
+          </form>
 
-  <h2>Sources</h2>
-  {{range .RuleSets}}<details><summary><code>{{.Name}}</code> — {{len .Sources}} sources</summary>
-    <ul>{{range .Sources}}<li><strong>{{.Name}}</strong>: {{.InputRules}} input; {{.Accepted.Domain}} domain, {{.Accepted.Classical}} classical, {{.Accepted.IPCIDR}} IP-CIDR accepted{{if .OmittedAsCovered}}; {{.OmittedAsCovered}} custom rules already covered{{end}}{{range .Fetches}}<br><span class="muted"><a href="{{.URL}}">source</a>{{if .LastModified}} · modified {{.LastModified}}{{end}} · {{size .Bytes}}</span>{{end}}</li>{{end}}</ul>
-  </details>{{end}}
-  <p class="muted">Machine-readable build metadata is available in <a href="stats.json">stats.json</a>. Rules that domain/IP-CIDR MRS cannot encode, including keyword, regular-expression, partial-wildcard, port, process, ASN, and logical rules, are preserved in <code>*.classical.txt</code> companions. Rules that need additional context are listed as unevaluated by the domain/IP checker.</p>
-  <script>
-    const generatedAtElement = document.querySelector("#generated-at");
-    const generatedRelativeElement = document.querySelector("#generated-relative");
-    const generatedAt = new Date(generatedAtElement.dateTime);
-    const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
-      dateStyle: "medium",
-      timeStyle: "medium",
-    });
-    const relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, {
-      numeric: "auto",
-    });
-    const relativeUnits = [
-      ["year", 365 * 24 * 60 * 60],
-      ["month", 30 * 24 * 60 * 60],
-      ["week", 7 * 24 * 60 * 60],
-      ["day", 24 * 60 * 60],
-      ["hour", 60 * 60],
-      ["minute", 60],
-      ["second", 1],
-    ];
+          <div class="quick-examples" aria-label="Example queries">
+            <span class="quick-label">Try:</span>
+            <button type="button" class="chip-btn" data-example="dl.google.com">
+              dl.google.com
+            </button>
+            <button type="button" class="chip-btn" data-example="claude.ai">claude.ai</button>
+            <button type="button" class="chip-btn" data-example="server.example.ts.net">
+              server.example.ts.net
+            </button>
+            <button type="button" class="chip-btn" data-example="100.64.0.1">100.64.0.1</button>
+            <button type="button" class="chip-btn" data-example="160.79.104.1">160.79.104.1</button>
+            <button type="button" class="chip-btn" data-example="www.elsevier.com">
+              www.elsevier.com
+            </button>
+          </div>
 
-    function updateGeneratedTime() {
-      const deltaSeconds = (generatedAt.getTime() - Date.now()) / 1000;
-      const [unit, seconds] = relativeUnits.find(([, unitSeconds]) => Math.abs(deltaSeconds) >= unitSeconds) ?? ["second", 1];
-      generatedAtElement.textContent = dateTimeFormatter.format(generatedAt);
-      generatedRelativeElement.textContent = " (" + relativeTimeFormatter.format(Math.round(deltaSeconds / seconds), unit) + ")";
-    }
+          <div class="pipeline-strip" id="priority-pipeline" aria-label="Evaluation order">
+            <span class="pipeline-label">Priority:</span>
+            <ol class="pipeline-steps" id="pipeline-steps">
+              {{range $i, $name := .Priority}}
+              <li class="pipeline-step" data-ruleset="{{$name}}">
+                <button type="button" class="pipeline-pill" data-open-ruleset="{{$name}}">
+                  <span class="rs-dot" data-rs="{{$name}}"></span>
+                  <span class="pipeline-rank">{{$i}}</span>
+                  <code class="pipeline-name">{{$name}}</code>
+                  <span class="pipeline-state"></span>
+                </button>
+              </li>
+              {{end}}
+            </ol>
+            <span class="pipeline-fallback"
+              >Fallback: <code id="fallback-name">{{.Fallback}}</code></span
+            >
+          </div>
+        </div>
 
-    updateGeneratedTime();
-    setInterval(updateGeneratedTime, 60 * 1000);
-  </script>
-</body>
+        <p id="match-status" class="status-line" role="status" aria-live="polite"></p>
+
+        <div id="match-results" class="lookup-results">
+          <div class="empty-hero" id="lookup-placeholder">
+            <div class="empty-grid">
+              <div class="info-tile">
+                <h3>Published Routing Trace</h3>
+                <p class="muted">
+                  Evaluates all published domain, IP-CIDR, and classical rule files in priority
+                  order and highlights the effective route or fallback.
+                </p>
+              </div>
+              <div class="info-tile">
+                <h3>Upstream Source Provenance</h3>
+                <p class="muted">
+                  Checks every configured upstream ruleset—including rules later excluded by
+                  higher-priority sets—so you can see exactly where each match came from.
+                </p>
+              </div>
+              <div class="info-tile">
+                <h3>Direct Rule Inspection</h3>
+                <p class="muted">
+                  Jump directly from any matched ruleset or upstream source into the Explorer to
+                  search, filter, and copy its full contents.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: EXPLORER -->
+      <section
+        id="panel-explorer"
+        class="view-panel"
+        role="tabpanel"
+        aria-labelledby="tab-explorer"
+        hidden
+      >
+        <div class="explorer-layout">
+          <aside
+            class="catalog-sidebar"
+            id="catalog-sidebar"
+            aria-label="Ruleset and upstream catalog"
+          >
+            <div class="catalog-header">
+              <div class="catalog-title-row">
+                <h2>Catalog</h2>
+                <button id="catalog-close" class="btn btn-sm mobile-only" type="button" hidden>
+                  Done
+                </button>
+              </div>
+              <input
+                id="catalog-filter"
+                type="search"
+                class="catalog-search"
+                placeholder="Filter rulesets &amp; upstreams…"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Filter rulesets and upstream sources"
+              />
+              <div class="segment-group" role="group" aria-label="Catalog scope">
+                <button type="button" class="segment-btn is-active" data-catalog-scope="all">
+                  All
+                </button>
+                <button type="button" class="segment-btn" data-catalog-scope="published">
+                  Published
+                </button>
+                <button type="button" class="segment-btn" data-catalog-scope="upstream">
+                  Upstreams
+                </button>
+              </div>
+            </div>
+            <div id="catalog-list" class="catalog-list"></div>
+          </aside>
+
+          <div class="inspector-pane">
+            <div class="mobile-selector-bar">
+              <button id="catalog-toggle" class="btn btn-secondary" type="button">
+                Switch ruleset / upstream
+              </button>
+              <span id="mobile-target-label" class="mobile-target-label"></span>
+            </div>
+
+            <div id="inspector-header" class="inspector-header"></div>
+
+            <div class="inspector-toolbar" id="inspector-toolbar" hidden>
+              <div class="filter-row">
+                <div class="filter-input-wrap">
+                  <input
+                    id="entry-filter"
+                    type="search"
+                    placeholder="Filter entries (e.g. google.com, +.apple, 100.64, DST-PORT)…"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="Filter entries"
+                  />
+                  <button
+                    id="entry-filter-clear"
+                    class="input-clear"
+                    type="button"
+                    aria-label="Clear filter"
+                    hidden
+                  >
+                    &times;
+                  </button>
+                </div>
+                <button
+                  id="entry-lookup-shortcut"
+                  class="btn btn-secondary btn-sm"
+                  type="button"
+                  hidden
+                ></button>
+              </div>
+              <div
+                id="entry-type-pills"
+                class="type-pills"
+                role="group"
+                aria-label="Filter by rule type"
+              ></div>
+            </div>
+
+            <div id="browse-status-wrap" class="status-row">
+              <p id="browse-status" class="status-line" role="status" aria-live="polite"></p>
+              <button id="browse-retry" class="btn btn-sm" type="button" hidden>Retry</button>
+            </div>
+
+            <div id="browse-content" hidden>
+              <div class="pagination-bar">
+                <p id="entry-count" class="pagination-count" role="status"></p>
+                <div class="pagination-controls">
+                  <label class="page-size-label">
+                    <span>Rows</span>
+                    <select id="page-size-select" aria-label="Entries per page">
+                      <option value="50">50</option>
+                      <option value="100" selected>100</option>
+                      <option value="250">250</option>
+                    </select>
+                  </label>
+                  <button
+                    id="first-page"
+                    class="btn btn-sm"
+                    type="button"
+                    disabled
+                    aria-label="First page"
+                  >
+                    &laquo;
+                  </button>
+                  <button id="previous-page" class="btn btn-sm" type="button" disabled>Prev</button>
+                  <span id="page-indicator" class="page-indicator"></span>
+                  <button id="next-page" class="btn btn-sm" type="button" disabled>Next</button>
+                  <button
+                    id="last-page"
+                    class="btn btn-sm"
+                    type="button"
+                    disabled
+                    aria-label="Last page"
+                  >
+                    &raquo;
+                  </button>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table class="entry-table">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="col-type">Rule type</th>
+                      <th scope="col" class="col-entry">Entry</th>
+                      <th scope="col" class="col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="entry-rows"></tbody>
+                </table>
+              </div>
+              <p id="entry-empty" class="empty-state" hidden>
+                No entries match the current filter.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DOWNLOADS & STATS (SSR-backed for no-JS compatibility) -->
+      <section
+        id="panel-downloads"
+        class="view-panel"
+        role="tabpanel"
+        aria-labelledby="tab-downloads"
+        hidden
+      >
+        <div class="section-stack">
+          <section class="card" id="yaml-snippet-card" hidden>
+            <div class="card-header">
+              <div>
+                <h2>Mihomo <code>rule-providers</code> Snippet</h2>
+                <p class="muted">
+                  Copy-ready configuration for all published binary MRS and classical companion
+                  providers.
+                </p>
+              </div>
+              <div class="card-actions">
+                <div class="segment-group" role="group" aria-label="Download mirror">
+                  <button type="button" class="segment-btn is-active" data-yaml-mirror="github">
+                    GitHub Raw
+                  </button>
+                  <button type="button" class="segment-btn" data-yaml-mirror="jsdelivr">
+                    jsDelivr
+                  </button>
+                </div>
+                <button id="copy-yaml" class="btn btn-primary btn-sm" type="button">
+                  Copy YAML
+                </button>
+              </div>
+            </div>
+            <pre class="code-block"><code id="yaml-snippet"></code></pre>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2>Published Downloads</h2>
+                <p class="muted">
+                  Binary <code>.mrs</code> rule providers and <code>.classical.txt</code> companions
+                  published to the <code>mihomo</code> branch.
+                </p>
+              </div>
+              <label class="toggle-check" id="show-text-lists-wrap" hidden>
+                <input id="show-text-lists" type="checkbox" />
+                <span>Show auditable <code>.list</code> files</span>
+              </label>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="downloads-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Artifact</th>
+                    <th scope="col">Ruleset</th>
+                    <th scope="col">Behavior</th>
+                    <th scope="col" class="num">Rules</th>
+                    <th scope="col" class="num">Size</th>
+                    <th scope="col">Links</th>
+                  </tr>
+                </thead>
+                <tbody id="downloads-tbody">
+                  {{range .Artifacts}}{{if isListedDownload .}}
+                  <tr data-format="{{.Format}}" data-behavior="{{.Behavior}}">
+                    <td><code>{{.Path}}</code></td>
+                    <td><span class="rs-badge" data-rs="{{.RuleSet}}">{{.RuleSet}}</span></td>
+                    <td><span class="tag">{{.Behavior}}</span></td>
+                    <td class="num">{{.RuleCount}}</td>
+                    <td class="num">{{size .Bytes}}</td>
+                    <td class="links-cell">
+                      <a href="{{.GitHubURL}}" target="_blank" rel="noopener noreferrer">GitHub</a>
+                      <span class="sep">&middot;</span>
+                      <a href="{{.JSDelivr}}" target="_blank" rel="noopener noreferrer">jsDelivr</a>
+                    </td>
+                  </tr>
+                  {{end}}{{end}}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2>Rule Pipeline Statistics</h2>
+                <p class="muted">
+                  Evaluation order:
+                  <code
+                    >{{range $i, $name := .Priority}}{{if $i}} &rarr; {{end}}{{$name}}{{end}}</code
+                  >; fallback: <code>{{.Fallback}}</code>.
+                </p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Ruleset</th>
+                    <th scope="col">Excludes</th>
+                    <th scope="col" class="num">Upstreams</th>
+                    <th scope="col" class="num">Domain</th>
+                    <th scope="col" class="num">Classical</th>
+                    <th scope="col" class="num">IP-CIDR</th>
+                    <th scope="col" class="num">Removed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{range .RuleSets}}
+                  <tr>
+                    <td>
+                      <a
+                        href="?view=explorer&amp;target=ruleset:{{.Name}}"
+                        class="table-rs-link"
+                        data-open-ruleset="{{.Name}}"
+                      >
+                        <span class="rs-badge" data-rs="{{.Name}}">{{.Name}}</span>
+                      </a>
+                    </td>
+                    <td>
+                      {{range $i, $name := .Excluded}}{{if $i}},
+                      {{end}}<code>{{$name}}</code>{{else}}<span class="muted">&mdash;</span>{{end}}
+                    </td>
+                    <td class="num">{{len .Sources}}</td>
+                    <td class="num">{{.Final.Domain}}</td>
+                    <td class="num">{{.Final.Classical}}</td>
+                    <td class="num">{{.Final.IPCIDR}}</td>
+                    <td class="num">{{subTotal .BeforeOptimization .Final}}</td>
+                  </tr>
+                  {{end}}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2>Configured Upstream Sources</h2>
+                <p class="muted">
+                  Every upstream source normalized and snapshot-published alongside the generated
+                  rulesets. Click any source to browse its contents.
+                </p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Ruleset</th>
+                    <th scope="col">Upstream Source</th>
+                    <th scope="col">Kind</th>
+                    <th scope="col" class="num">Input</th>
+                    <th scope="col" class="num">Accepted</th>
+                    <th scope="col">Reference</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{range $rs := .RuleSets}}{{range .Sources}}
+                  <tr>
+                    <td><span class="rs-badge" data-rs="{{$rs.Name}}">{{$rs.Name}}</span></td>
+                    <td>
+                      <a
+                        href="?view=explorer&amp;target=source:{{.ID}}"
+                        class="source-name-link"
+                        data-open-source="{{.ID}}"
+                      >
+                        <strong>{{.Name}}</strong>
+                      </a>
+                      {{if .OmittedAsCovered}}
+                      <div class="muted small">{{.OmittedAsCovered}} omitted as covered</div>
+                      {{end}}
+                    </td>
+                    <td><span class="tag">{{.Kind}}</span></td>
+                    <td class="num">{{.InputRules}}</td>
+                    <td
+                      class="num"
+                      title="{{.Accepted.Domain}} domain · {{.Accepted.IPCIDR}} ipcidr · {{.Accepted.Classical}} classical"
+                    >
+                      {{countsTotal .Accepted}}
+                    </td>
+                    <td class="links-cell">
+                      {{if .Fetches}}{{range $fi, $f := .Fetches}}{{if $fi}}<span class="sep"
+                        >&middot;</span
+                      >{{end}}<a href="{{$f.URL}}" target="_blank" rel="noopener noreferrer"
+                        >source{{if gt $fi 0}} {{$fi}}{{end}}</a
+                      >{{end}}{{else if .Path}}<code>config/{{.Path}}</code>{{else}}<span
+                        class="muted"
+                        >&mdash;</span
+                      >{{end}}
+                    </td>
+                  </tr>
+                  {{end}}{{end}}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <footer class="site-footer muted">
+            <p>
+              Built with <code>{{.MihomoVersion}}</code> &middot; Machine-readable metadata in
+              <a href="stats.json">stats.json</a>. Rules requiring request context (port, process,
+              source IP, ASN, logical expressions) or Go-only regex syntax are preserved in
+              <code>*.classical.txt</code> and disclosed as unevaluated by the browser matcher.
+            </p>
+          </footer>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const generatedAtElement = document.querySelector("#generated-at");
+      const generatedRelativeElement = document.querySelector("#generated-relative");
+      const generatedAt = new Date(generatedAtElement.dateTime);
+      const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+      const relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, {
+        numeric: "auto",
+      });
+      const relativeUnits = [
+        ["year", 365 * 24 * 60 * 60],
+        ["month", 30 * 24 * 60 * 60],
+        ["week", 7 * 24 * 60 * 60],
+        ["day", 24 * 60 * 60],
+        ["hour", 60 * 60],
+        ["minute", 60],
+        ["second", 1],
+      ];
+
+      function updateGeneratedTime() {
+        if (Number.isNaN(generatedAt.getTime())) return;
+        const deltaSeconds = (generatedAt.getTime() - Date.now()) / 1000;
+        const [unit, seconds] = relativeUnits.find(
+          ([, unitSeconds]) => Math.abs(deltaSeconds) >= unitSeconds,
+        ) ?? ["second", 1];
+        generatedAtElement.textContent = dateTimeFormatter.format(generatedAt);
+        generatedRelativeElement.textContent =
+          " (" + relativeTimeFormatter.format(Math.round(deltaSeconds / seconds), unit) + ")";
+      }
+
+      updateGeneratedTime();
+      setInterval(updateGeneratedTime, 60 * 1000);
+    </script>
+  </body>
 </html>

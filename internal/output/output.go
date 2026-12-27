@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"html/template"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -75,13 +76,18 @@ func Write(ctx context.Context, outputDir string, cfg build.Config, built build.
 	if err != nil {
 		return Manifest{}, err
 	}
+	ruleSets := make([]build.RuleSet, len(built.RuleSets))
+	for i, rs := range built.RuleSets {
+		rs.Sources = slices.Clone(rs.Sources)
+		ruleSets[i] = rs
+	}
 	manifest := Manifest{
 		GeneratedAt:   generatedAt.UTC(),
 		Repository:    cfg.Repository,
 		Priority:      slices.Clone(cfg.Priority),
 		Fallback:      cfg.Fallback,
 		MihomoVersion: version,
-		RuleSets:      built.RuleSets,
+		RuleSets:      ruleSets,
 	}
 
 	record := func(name, ruleset, behavior, format string, count int) error {
@@ -116,8 +122,33 @@ func Write(ctx context.Context, outputDir string, cfg build.Config, built build.
 		}
 		return record(mrsName, rulesetName, behavior, "mrs", len(lines))
 	}
+	writeSourceArtifact := func(sourceID, behavior, ext string, lines []string) (build.SourceArtifact, error) {
+		relPath := path.Join("sources", sourceID+"."+behavior+"."+ext)
+		if !filepath.IsLocal(filepath.FromSlash(relPath)) {
+			return build.SourceArtifact{}, fmt.Errorf("invalid source artifact path %q", relPath)
+		}
+		fullPath := filepath.Join(staging, filepath.FromSlash(relPath))
+		if err := os.MkdirAll(filepath.Dir(fullPath), 0o755); err != nil {
+			return build.SourceArtifact{}, fmt.Errorf("create source directory for %s: %w", relPath, err)
+		}
+		if err := writeLines(fullPath, lines); err != nil {
+			return build.SourceArtifact{}, err
+		}
+		info, err := os.Stat(fullPath)
+		if err != nil {
+			return build.SourceArtifact{}, fmt.Errorf("stat source artifact %s: %w", relPath, err)
+		}
+		return build.SourceArtifact{
+			Path:      relPath,
+			Behavior:  behavior,
+			Format:    "text",
+			RuleCount: len(lines),
+			Bytes:     info.Size(),
+		}, nil
+	}
 
-	for _, ruleset := range built.RuleSets {
+	for i := range manifest.RuleSets {
+		ruleset := &manifest.RuleSets[i]
 		if len(ruleset.Rules.Domains) != 0 {
 			if err := writeMRS(ruleset.Name, "domain", ruleset.Rules.Domains, func(textPath, mrsPath string) error {
 				return cli.convertDomain(ctx, textPath, mrsPath, ruleset.Rules.Domains)
@@ -134,15 +165,45 @@ func Write(ctx context.Context, outputDir string, cfg build.Config, built build.
 		}
 		if len(ruleset.Rules.Classical) != 0 {
 			name := ruleset.Name + ".classical.txt"
-			path := filepath.Join(staging, name)
-			if err := writeLines(path, ruleset.Rules.Classical); err != nil {
+			filepathOut := filepath.Join(staging, name)
+			if err := writeLines(filepathOut, ruleset.Rules.Classical); err != nil {
 				return Manifest{}, err
 			}
-			if err := cli.validateClassical(ctx, path); err != nil {
+			if err := cli.validateClassical(ctx, filepathOut); err != nil {
 				return Manifest{}, fmt.Errorf("validate %s: %w", name, err)
 			}
 			if err := record(name, ruleset.Name, "classical", "text", len(ruleset.Rules.Classical)); err != nil {
 				return Manifest{}, err
+			}
+		}
+
+		for j := range ruleset.Sources {
+			src := &ruleset.Sources[j]
+			src.Artifacts = nil
+			hasRules := len(src.Rules.Domains) != 0 || len(src.Rules.Prefixes) != 0 || len(src.Rules.Classical) != 0
+			if hasRules && src.ID == "" {
+				return Manifest{}, fmt.Errorf("ruleset %q source %q is missing an ID", ruleset.Name, src.Name)
+			}
+			if len(src.Rules.Domains) != 0 {
+				artifact, err := writeSourceArtifact(src.ID, "domain", "list", src.Rules.Domains)
+				if err != nil {
+					return Manifest{}, err
+				}
+				src.Artifacts = append(src.Artifacts, artifact)
+			}
+			if len(src.Rules.Prefixes) != 0 {
+				artifact, err := writeSourceArtifact(src.ID, "ipcidr", "list", src.Rules.Prefixes.Texts())
+				if err != nil {
+					return Manifest{}, err
+				}
+				src.Artifacts = append(src.Artifacts, artifact)
+			}
+			if len(src.Rules.Classical) != 0 {
+				artifact, err := writeSourceArtifact(src.ID, "classical", "txt", src.Rules.Classical)
+				if err != nil {
+					return Manifest{}, err
+				}
+				src.Artifacts = append(src.Artifacts, artifact)
 			}
 		}
 	}
@@ -234,8 +295,28 @@ var indexTemplate = template.Must(template.New("index").Funcs(template.FuncMap{
 	"rfc3339":          func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
 	"time":             func(t time.Time) string { return t.UTC().Format("2006-01-02 15:04:05 UTC") },
 	"subTotal":         func(before, after build.Counts) int { return before.Total() - after.Total() },
+	"countsTotal":      func(c build.Counts) int { return c.Total() },
+	"totalSources":     countTotalSources,
+	"totalFinalRules":  countTotalFinalRules,
+	"join":             strings.Join,
 	"isListedDownload": isListedDownload,
 }).ParseFS(webFiles, "web/index.html"))
+
+func countTotalSources(sets []build.RuleSet) int {
+	total := 0
+	for _, rs := range sets {
+		total += len(rs.Sources)
+	}
+	return total
+}
+
+func countTotalFinalRules(sets []build.RuleSet) int {
+	total := 0
+	for _, rs := range sets {
+		total += rs.Final.Total()
+	}
+	return total
+}
 
 func writeIndex(path string, manifest Manifest) error {
 	var buf bytes.Buffer

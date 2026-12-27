@@ -219,3 +219,143 @@ test("query loading skips unrelated fetches and textArtifacts ignores unknown be
   assert.equal(allEntries.length, 4);
   assert.equal(requests.length, 4);
 });
+
+test("upstream source APIs list, cache, filter by query kind, and handle empty sources", async () => {
+  const requests = [];
+  const metaWithSources = {
+    priority: ["direct", "us"],
+    fallback: "us",
+    rulesets: [
+      {
+        name: "direct",
+        sources: [
+          {
+            id: "direct/sukkaw-lan",
+            name: "SukkaW/Surge:lan",
+            kind: "clash",
+            artifacts: [
+              {
+                path: "sources/direct/sukkaw-lan.domain.list",
+                behavior: "domain",
+                format: "text",
+                rule_count: 1,
+                bytes: 12,
+              },
+              {
+                path: "sources/direct/sukkaw-lan.ipcidr.list",
+                behavior: "ipcidr",
+                format: "text",
+                rule_count: 1,
+                bytes: 14,
+              },
+            ],
+          },
+          {
+            id: "direct/empty",
+            name: "custom:empty",
+            kind: "domain-file",
+            path: "overrides/empty.txt",
+          },
+        ],
+      },
+      {
+        name: "us",
+        sources: [
+          {
+            id: "us/v2fly-ai",
+            name: "v2fly:ai",
+            kind: "v2fly",
+            lists: ["anthropic"],
+            artifacts: [
+              {
+                path: "sources/us/v2fly-ai.domain.list",
+                behavior: "domain",
+                format: "text",
+                rule_count: 1,
+                bytes: 12,
+              },
+              {
+                path: "sources/us/v2fly-ai.classical.txt",
+                behavior: "classical",
+                format: "text",
+                rule_count: 1,
+                bytes: 20,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    artifacts: [
+      {
+        path: "direct.domain.list",
+        ruleset: "direct",
+        behavior: "domain",
+        format: "text",
+        rule_count: 1,
+      },
+      {
+        path: "us.domain.list",
+        ruleset: "us",
+        behavior: "domain",
+        format: "text",
+        rule_count: 1,
+      },
+    ],
+  };
+
+  const store = createRulesetStore({
+    baseUrl: "https://rules.example/",
+    fetcher: async (url) => {
+      requests.push(url);
+      if (url.endsWith("stats.json")) return response(JSON.stringify(metaWithSources));
+      if (url.endsWith("sources/direct/sukkaw-lan.domain.list")) return response("+.local\n");
+      if (url.endsWith("sources/direct/sukkaw-lan.ipcidr.list")) return response("100.64.0.0/10\n");
+      if (url.endsWith("sources/us/v2fly-ai.domain.list")) return response("+.claude.ai\n");
+      if (url.endsWith("sources/us/v2fly-ai.classical.txt"))
+        return response("PROCESS-NAME,claude\n");
+      throw new Error(`unexpected request ${url}`);
+    },
+  });
+
+  const sources = await store.listSources();
+  assert.deepEqual(
+    sources.map((s) => [s.id, s.ruleset]),
+    [
+      ["direct/sukkaw-lan", "direct"],
+      ["direct/empty", "direct"],
+      ["us/v2fly-ai", "us"],
+    ],
+  );
+
+  // Empty source returns empty entries with zero extra fetches.
+  assert.deepEqual(await store.loadSourceRules("direct/empty"), []);
+  await assert.rejects(store.getSource("missing/id"), /not present in stats.json/);
+
+  // IP query fetches only ipcidr and classical upstream artifacts, skipping domain lists.
+  const ipLoaded = await store.loadAllSourcesForQuery("ip");
+  assert.deepEqual(
+    ipLoaded.map((item) => [item.source.id, item.entries.map((e) => e.type)]),
+    [
+      ["direct/sukkaw-lan", ["IP-CIDR"]],
+      ["direct/empty", []],
+      ["us/v2fly-ai", ["PROCESS-NAME"]],
+    ],
+  );
+  assert.ok(!requests.some((url) => url.endsWith(".domain.list")));
+
+  // Loading full source reuses already-cached ipcidr file and only fetches domain file once.
+  const [lanA, lanB] = await Promise.all([
+    store.loadSourceRules("direct/sukkaw-lan"),
+    store.loadSourceRules("direct/sukkaw-lan"),
+  ]);
+  assert.equal(lanA, lanB);
+  assert.deepEqual(
+    lanA.map((e) => e.raw),
+    ["+.local", "100.64.0.0/10"],
+  );
+  assert.equal(
+    requests.filter((u) => u.endsWith("sources/direct/sukkaw-lan.ipcidr.list")).length,
+    1,
+  );
+});

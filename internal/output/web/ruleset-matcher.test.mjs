@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { matchRules, parseQuery, parseRules } from "./ruleset-matcher.mjs";
+import { evaluateLookup, matchRules, parseQuery, parseRules } from "./ruleset-matcher.mjs";
 
 test("domain rules preserve exact, suffix, and whole-label wildcard semantics", () => {
   const rules = parseRules("example.com\n+.example.org\n*.example.net.", "domain");
@@ -154,4 +154,116 @@ test("unsupported entries only affect their applicable query kind", () => {
     parseRules("DOMAIN-KEYWORD,\nDOMAIN-REGEX,\n", "classical").every((e) => !e.supported),
     true,
   );
+});
+
+test("parseRules attaches raw text, search index, and IP-CIDR6 type for IPv6 prefixes", () => {
+  const domainEntries = parseRules("+.Example.ORG\nexample.com\n", "domain");
+  assert.equal(domainEntries[0].raw, "+.Example.ORG");
+  assert.equal(domainEntries[0].value, "example.org");
+  assert.equal(domainEntries[0].search, "+.example.org");
+
+  const ipEntries = parseRules("100.64.0.0/10\nfd7a:115c:a1e0::/48\n", "ipcidr");
+  assert.deepEqual(
+    ipEntries.map((entry) => [entry.type, entry.raw]),
+    [
+      ["IP-CIDR", "100.64.0.0/10"],
+      ["IP-CIDR6", "fd7a:115c:a1e0::/48"],
+    ],
+  );
+});
+
+test("evaluateLookup traces winning, lower-priority, excluded, and fallback matches", () => {
+  const meta = {
+    priority: ["tailnet", "direct", "us", "global"],
+    fallback: "global",
+    rulesets: [
+      { name: "tailnet", excluded: [] },
+      { name: "direct", excluded: ["tailnet"] },
+      { name: "us", excluded: ["tailnet", "direct"] },
+      { name: "global", excluded: ["tailnet", "direct"] },
+    ],
+  };
+
+  // Case 1: IP matched in tailnet, and in direct's upstream (excluded from published direct by tailnet)
+  const ipQuery = parseQuery("100.64.0.1");
+  const tailnetEntry = parseRules("100.64.0.0/10", "ipcidr");
+  const lanIpEntry = parseRules("100.64.0.0/10", "ipcidr");
+  const directClassical = parseRules("DST-PORT,7844", "classical");
+
+  const ipTrace = evaluateLookup({
+    meta,
+    publishedResults: [
+      { name: "tailnet", ...matchRules(tailnetEntry, ipQuery) },
+      { name: "direct", ...matchRules(directClassical, ipQuery) },
+      { name: "us", matches: [], unsupported: [] },
+      { name: "global", matches: [], unsupported: [] },
+    ],
+    upstreamResults: [
+      {
+        source: { id: "tailnet/ranges", name: "Tailscale:address-ranges", ruleset: "tailnet" },
+        ...matchRules(tailnetEntry, ipQuery),
+      },
+      {
+        source: { id: "direct/lan-ip", name: "SukkaW/Surge:lan-ip", ruleset: "direct" },
+        ...matchRules(lanIpEntry, ipQuery),
+      },
+    ],
+  });
+
+  assert.equal(ipTrace.winner, "tailnet");
+  assert.equal(ipTrace.effective, "tailnet");
+  assert.equal(ipTrace.isFallback, false);
+  assert.equal(ipTrace.hasUncertainEarlier, false);
+  assert.equal(ipTrace.totalUpstreamMatches, 2);
+  assert.equal(ipTrace.published[0].status, "winner");
+  assert.equal(ipTrace.published[1].status, "excluded");
+  assert.equal(ipTrace.published[1].upstreamMatchCount, 1);
+  assert.equal(ipTrace.upstreamGroups.length, 2);
+  assert.equal(ipTrace.upstreamGroups[0].sources[0].status, "winner");
+  assert.equal(ipTrace.upstreamGroups[1].sources[0].status, "excluded");
+  assert.deepEqual(ipTrace.upstreamGroups[1].sources[0].excludedBy, ["tailnet"]);
+
+  // Case 2: Domain matched in direct AND us, with contextual rule in direct
+  const domainQuery = parseQuery("dl.google.com");
+  const directMatch = matchRules(
+    [...parseRules("dl.google.com", "domain"), ...directClassical],
+    domainQuery,
+  );
+  const usMatch = matchRules(parseRules("+.google.com", "domain"), domainQuery);
+  const domainTrace = evaluateLookup({
+    meta,
+    publishedResults: [
+      { name: "tailnet", matches: [], unsupported: [] },
+      { name: "direct", ...directMatch },
+      { name: "us", ...usMatch },
+      { name: "global", matches: [], unsupported: [] },
+    ],
+    upstreamResults: [
+      {
+        source: { id: "direct/v2fly-cn", name: "v2fly:*@cn", ruleset: "direct" },
+        ...matchRules(parseRules("dl.google.com", "domain"), domainQuery),
+      },
+      {
+        source: { id: "us/v2fly-us", name: "v2fly:us", ruleset: "us" },
+        ...usMatch,
+      },
+    ],
+  });
+
+  assert.equal(domainTrace.winner, "direct");
+  assert.equal(domainTrace.hasUncertainEarlier, true);
+  assert.equal(domainTrace.matchedPublished.length, 2);
+  assert.equal(domainTrace.upstreamGroups[0].sources[0].status, "winner");
+  assert.equal(domainTrace.upstreamGroups[1].sources[0].status, "matched");
+
+  // Case 3: Unmatched query falls back to global
+  const fallbackTrace = evaluateLookup({
+    meta,
+    publishedResults: meta.priority.map((name) => ({ name, matches: [], unsupported: [] })),
+    upstreamResults: [],
+  });
+  assert.equal(fallbackTrace.winner, null);
+  assert.equal(fallbackTrace.effective, "global");
+  assert.equal(fallbackTrace.isFallback, true);
+  assert.equal(fallbackTrace.upstreamGroups.length, 0);
 });

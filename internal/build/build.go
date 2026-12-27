@@ -2,6 +2,7 @@ package build
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"net/netip"
 	"slices"
@@ -20,14 +21,29 @@ func (c Counts) Total() int {
 	return c.Domain + c.Classical + c.IPCIDR
 }
 
+type SourceArtifact struct {
+	Path      string `json:"path"`
+	Behavior  string `json:"behavior"`
+	Format    string `json:"format"`
+	RuleCount int    `json:"rule_count"`
+	Bytes     int64  `json:"bytes"`
+}
+
 type SourceReport struct {
-	Name             string          `json:"name"`
-	Kind             string          `json:"kind"`
-	InputRules       int             `json:"input_rules"`
-	Accepted         Counts          `json:"accepted"`
-	Ignored          map[string]int  `json:"ignored,omitempty"`
-	Fetches          []FetchMetadata `json:"fetches,omitempty"`
-	OmittedAsCovered int             `json:"omitted_as_covered,omitempty"`
+	ID                string           `json:"id"`
+	Name              string           `json:"name"`
+	Kind              string           `json:"kind"`
+	Path              string           `json:"path,omitempty"`
+	Lists             []string         `json:"lists,omitempty"`
+	AllLists          bool             `json:"all_lists,omitempty"`
+	RequireAttributes []string         `json:"require_attributes,omitempty"`
+	InputRules        int              `json:"input_rules"`
+	Accepted          Counts           `json:"accepted"`
+	Ignored           map[string]int   `json:"ignored,omitempty"`
+	Fetches           []FetchMetadata  `json:"fetches,omitempty"`
+	OmittedAsCovered  int              `json:"omitted_as_covered,omitempty"`
+	Artifacts         []SourceArtifact `json:"artifacts,omitempty"`
+	Rules             rules.Collection `json:"-"`
 }
 
 type RuleSet struct {
@@ -55,6 +71,7 @@ func Run(ctx context.Context, cfg Config) (Result, error) {
 
 	for _, configured := range cfg.RuleSets {
 		built := RuleSet{Name: configured.Name, Excluded: slices.Clone(configured.Exclude)}
+		usedSlugs := make(map[string]struct{}, len(configured.Sources))
 		var aggregate rules.Collection
 		for _, src := range configured.Sources {
 			loaded, report, err := loader.load(ctx, cfg.BaseDir, src)
@@ -67,6 +84,12 @@ func Run(ctx context.Context, cfg Config) (Result, error) {
 					return exists
 				})
 			}
+			report.ID = configured.Name + "/" + uniqueSourceSlug(src.Name, usedSlugs)
+			report.Path = src.Path
+			report.Lists = slices.Clone(src.Lists)
+			report.AllLists = src.AllLists
+			report.RequireAttributes = slices.Clone(src.RequireAttributes)
+			report.Rules = loaded
 			beforeOptional := counts(loaded)
 			if src.OptionalIfCovered {
 				loaded = loaded.Excluding(aggregate)
@@ -148,4 +171,57 @@ func counts(collection rules.Collection) Counts {
 		Classical: len(collection.Classical),
 		IPCIDR:    len(collection.Prefixes),
 	}
+}
+
+func uniqueSourceSlug(name string, used map[string]struct{}) string {
+	base := sourceSlug(name)
+	candidate := base
+	for suffix := 2; ; suffix++ {
+		if _, exists := used[candidate]; !exists {
+			used[candidate] = struct{}{}
+			return candidate
+		}
+		candidate = fmt.Sprintf("%s-%d", base, suffix)
+	}
+}
+
+func sourceSlug(name string) string {
+	var b strings.Builder
+	prevDash := false
+	writeDash := func() {
+		if b.Len() > 0 && !prevDash {
+			b.WriteByte('-')
+			prevDash = true
+		}
+	}
+	writeWord := func(word string) {
+		writeDash()
+		b.WriteString(word)
+		prevDash = false
+		writeDash()
+	}
+	for _, r := range strings.ToLower(name) {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
+			b.WriteRune(r)
+			prevDash = false
+		case r == '*':
+			writeWord("all")
+		case r == '!':
+			writeWord("not")
+		default:
+			writeDash()
+		}
+	}
+	slug := strings.Trim(b.String(), "-")
+	if slug == "" {
+		slug = "source"
+	}
+	const maxSlugLen = 80
+	if len(slug) > maxSlugLen {
+		sum := sha256.Sum256([]byte(name))
+		prefix := strings.TrimRight(slug[:maxSlugLen-9], "-")
+		slug = fmt.Sprintf("%s-%x", prefix, sum[:4])
+	}
+	return slug
 }

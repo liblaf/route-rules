@@ -286,3 +286,70 @@ func findRuleSet(t *testing.T, built Result, name string) rules.Collection {
 	t.Fatalf("ruleset %q not found in build result", name)
 	return rules.Collection{}
 }
+
+func TestSourceSlugAndReportRulesPreservePreOptionalEntries(t *testing.T) {
+	t.Parallel()
+	used := make(map[string]struct{})
+	if got, want := uniqueSourceSlug("v2fly/domain-list-community:*@cn", used), "v2fly-domain-list-community-all-cn"; got != want {
+		t.Errorf("wildcard slug = %q, want %q", got, want)
+	}
+	if got, want := uniqueSourceSlug("v2fly/domain-list-community:geolocation-!cn", used), "v2fly-domain-list-community-geolocation-not-cn"; got != want {
+		t.Errorf("negated slug = %q, want %q", got, want)
+	}
+	if got := uniqueSourceSlug("a:b", used); got != "a-b" {
+		t.Errorf("first colliding slug = %q, want a-b", got)
+	}
+	if got := uniqueSourceSlug("a/b", used); got != "a-b-2" {
+		t.Errorf("second colliding slug = %q, want a-b-2", got)
+	}
+	longSlug := uniqueSourceSlug("v2fly/domain-list-community:{anthropic,apple,category-ai-!cn,google,google-deepmind,google-gemini,openai}", used)
+	if len(longSlug) > 80 {
+		t.Errorf("long slug length = %d, want <= 80 (%q)", len(longSlug), longSlug)
+	}
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "base.txt"), []byte("+.covered.example\n+.watermark.invalid\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "override.txt"), []byte("+.covered.example\n+.extra.example\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := Config{
+		Repository:    "example/rules",
+		Fallback:      "direct",
+		Priority:      []string{"direct"},
+		V2FlyURL:      "https://unused.invalid/dlc.yml",
+		IgnoreDomains: []string{"watermark.invalid"},
+		BaseDir:       dir,
+		RuleSets: []RuleSetConfig{{
+			Name: "direct",
+			Sources: []SourceConfig{
+				{Name: "upstream:base", Kind: "domain-file", Path: "base.txt"},
+				{Name: "custom:override", Kind: "domain-file", Path: "override.txt", OptionalIfCovered: true},
+			},
+		}},
+	}
+	if err := cfg.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	built, err := Run(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sources := built.RuleSets[0].Sources
+	if len(sources) != 2 {
+		t.Fatalf("got %d sources, want 2", len(sources))
+	}
+	if sources[0].ID != "direct/upstream-base" || sources[0].Path != "base.txt" {
+		t.Errorf("base source metadata = %+v", sources[0])
+	}
+	if !slices.Equal(sources[0].Rules.Domains, []string{"+.covered.example"}) {
+		t.Errorf("base source rules = %v, want [+.covered.example] (watermark stripped)", sources[0].Rules.Domains)
+	}
+	if sources[1].ID != "direct/custom-override" || sources[1].Path != "override.txt" || sources[1].OmittedAsCovered != 1 || sources[1].Accepted.Domain != 1 {
+		t.Errorf("override source metadata = %+v", sources[1])
+	}
+	if !slices.Equal(sources[1].Rules.Domains, []string{"+.covered.example", "+.extra.example"}) {
+		t.Errorf("override source rules = %v, want both pre-optional entries preserved", sources[1].Rules.Domains)
+	}
+}

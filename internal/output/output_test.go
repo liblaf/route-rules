@@ -151,3 +151,93 @@ func TestWritePreservesPortRulesInClassicalCompanion(t *testing.T) {
 		}
 	}
 }
+
+func TestWriteEmitsUpstreamSourceArtifactsAndManifestMetadata(t *testing.T) {
+	path, err := exec.LookPath("mihomo")
+	if err != nil {
+		t.Skip("mihomo is not installed")
+	}
+	domain, err := rules.SuffixDomain("example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := rules.NewClassical("DST-PORT", "7844")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefix := netip.MustParsePrefix("192.0.2.0/24")
+	dir := filepath.Join(t.TempDir(), "dist")
+	built := build.Result{RuleSets: []build.RuleSet{{
+		Name: "direct",
+		Rules: rules.Collection{
+			Domains:   rules.DomainSet{domain},
+			Prefixes:  rules.PrefixSet{prefix},
+			Classical: rules.ClassicalSet{port},
+		},
+		Sources: []build.SourceReport{
+			{
+				ID:         "direct/upstream-mix",
+				Name:       "upstream:mix",
+				Kind:       "clash",
+				InputRules: 3,
+				Accepted:   build.Counts{Domain: 1, IPCIDR: 1, Classical: 1},
+				Rules: rules.Collection{
+					Domains:   rules.DomainSet{domain},
+					Prefixes:  rules.PrefixSet{prefix},
+					Classical: rules.ClassicalSet{port},
+				},
+			},
+			{
+				ID:               "direct/empty-override",
+				Name:             "custom:empty",
+				Kind:             "domain-file",
+				Path:             "overrides/empty.txt",
+				InputRules:       0,
+				OmittedAsCovered: 0,
+			},
+		},
+	}}}
+	manifest, err := Write(context.Background(), dir,
+		build.Config{Repository: "example/rules", Priority: []string{"direct"}, Fallback: "direct"},
+		built, path, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(built.RuleSets[0].Sources[0].Artifacts) != 0 {
+		t.Fatalf("Write mutated caller build.Result sources: %+v", built.RuleSets[0].Sources[0].Artifacts)
+	}
+	if len(manifest.Artifacts) != 5 {
+		t.Fatalf("top-level artifact count = %d, want 5 (upstream source files must stay scoped to sources)", len(manifest.Artifacts))
+	}
+	src := manifest.RuleSets[0].Sources[0]
+	if len(src.Artifacts) != 3 {
+		t.Fatalf("source artifact count = %d, want 3 (%+v)", len(src.Artifacts), src.Artifacts)
+	}
+	for rel, want := range map[string]string{
+		"sources/direct/upstream-mix.domain.list":   "+.example.com\n",
+		"sources/direct/upstream-mix.ipcidr.list":   "192.0.2.0/24\n",
+		"sources/direct/upstream-mix.classical.txt": "DST-PORT,7844\n",
+	} {
+		payload, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatalf("read %s: %v", rel, err)
+		}
+		if string(payload) != want {
+			t.Errorf("%s = %q, want %q", rel, payload, want)
+		}
+	}
+	if len(manifest.RuleSets[0].Sources[1].Artifacts) != 0 {
+		t.Errorf("empty source emitted artifacts: %+v", manifest.RuleSets[0].Sources[1].Artifacts)
+	}
+	payload, err := os.ReadFile(filepath.Join(dir, "stats.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var published Manifest
+	if err := json.Unmarshal(payload, &published); err != nil {
+		t.Fatal(err)
+	}
+	if got := published.RuleSets[0].Sources[0].Artifacts; len(got) != 3 || got[0].Path != "sources/direct/upstream-mix.domain.list" || got[0].RuleCount != 1 {
+		t.Errorf("stats.json source artifacts = %+v", got)
+	}
+}

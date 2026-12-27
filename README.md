@@ -27,12 +27,13 @@ For each non-empty behavior, the `mihomo` branch contains:
 - `<name>.domain.mrs` and its auditable `<name>.domain.list` input.
 - `<name>.ipcidr.mrs` and its auditable `<name>.ipcidr.list` input.
 - `<name>.classical.txt` for rules that domain and IP-CIDR providers cannot represent, including keyword, regular-expression, partial-wildcard, port, process, ASN, and logical rules.
+- `sources/<ruleset>/<source>.{domain.list,ipcidr.list,classical.txt}` containing normalized snapshots of each configured upstream source for inspection on GitHub Pages.
 
 `tailnet` and `direct` have both domain and IP-CIDR artifacts. Classical companions are emitted only for rules that need them; the maintained `tailnet` sources need none. The build fails instead of silently dropping malformed input, unsupported source syntax, missing selected V2Fly lists, assertion failures, or MRS round-trip differences.
 
 The former `lan`, `cn`, and public `tailscale` providers are merged into `direct.domain.{list,mrs}`, `direct.ipcidr.{list,mrs}`, and any `direct.classical.txt` companion. See the [consumer migration guide](docs/tailscale-tailnet-migration.md) for provider, outbound, and DNS changes in sub-store and native Mihomo profiles.
 
-The GitHub Pages site lets you browse each generated ruleset and test a literal domain or IP address against them. It uses the generated lists in the browser and does not perform DNS lookups. Results are displayed in the configured evaluation priority; classical rules that require request context or unsupported regular-expression syntax are listed as unevaluated.
+The GitHub Pages site lets you test a literal domain or IP address against both the published rulesets and every configured upstream source, and browse or search the contents of any published or upstream ruleset. It uses the generated text lists and normalized upstream snapshots in the browser without performing DNS lookups. Results are displayed in the configured evaluation priority—highlighting upstream matches that were later excluded from published sets—while classical rules that require request context or unsupported regular-expression syntax are listed as unevaluated.
 
 Example providers:
 
