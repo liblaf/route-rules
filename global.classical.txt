@@ -158,3 +158,4 @@ DOMAIN-REGEX,^chatgpt-async-webps-prod-\S+-\d+\.webpubsub\.azure\.com$
 DOMAIN-REGEX,^epicgames-download\d\.akamaized\.net$
 DOMAIN-REGEX,^ewcdn[0-9]+\.nowe\.com$
 DOMAIN-REGEX,^hses[1-7]?\.akamaized\.net$
+DOMAIN-REGEX,^productionresultssa\d+\.blob\.core\.windows\.net$
